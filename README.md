@@ -41,7 +41,7 @@
 | `draw_part.js` | 캔버스 그리기 (인물, 야구장, 관중, 동네) |
 | `template2.html` | HTML/CSS 껍데기 |
 | `build.py`, `build_release.py`, `fontpack.py` | 위 파일과 폰트를 HTML 하나로 합치는 빌드 스크립트 |
-| `site/` | 웹 배포용 완성본 (`site/index.html`) |
+| `site/` | 웹 배포용 완성본 (`site/index.html`, `build_release.py <버전>`이 갱신) |
 | `tests/` | 자동 테스트 (Playwright) |
 | `fonts/` | 폰트 원본과 라이선스 |
 
@@ -49,9 +49,13 @@
 
 ```bash
 pip install playwright fonttools brotli   # node도 필요해요 (문법 검사)
-python3 build_release.py                  # pitcher.html(확인용) + pitcher_release.html(출시용)
+python3 build_release.py                  # pitcher.html(확인용) + pitcher_release.html(출시용)만 만들어요
+python3 build_release.py 1.0              # 위 두 파일 + dist/에 버전 파일 2개, 그리고 site/index.html(웹 배포본)도 갱신해요
 python3 tests/run_all.py --quick          # 기본 테스트
 ```
+
+- `site/index.html`은 **버전 번호를 붙여 실행할 때만** 출시용으로 덮어써요. 번호 없이 실행하면 그대로예요.
+- `pitcher.html`, `pitcher_release.html`, `dist/`는 빌드 결과물이라 저장소에 올리지 않아요(`.gitignore`). `site/index.html`은 웹 배포에 쓰이므로 저장소에 들어 있어요.
 
 ## 폰트 라이선스
 
