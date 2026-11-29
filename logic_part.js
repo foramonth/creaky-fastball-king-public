@@ -1161,7 +1161,7 @@ function startSpecial(kind){
 }
 
 const MEGA_FACT = [0, 1.6, 2.2, 3.0], MEGA_FLOOR = [0, 40, 55, 0];   // tier 1 always clears the 122m wall
-const MEGA_MSG = {f: ['', '포수가 날아간다!', '!! 포수 발사 !!', '!!!!! 완벽한 폼 !!!!!'], r: ['', '투수 딸려감!', '!! 투수 자진 납치 !!', '!!!!! 학다리 림보 투구 !!!!!']};
+const MEGA_MSG = {f: ['', '포수가 날아간다!', '!! 포수 발사 !!', '!!!!! 완벽한 폼 !!!!!'], r: ['', '투수 딸려감!', '!! 투수 자진 납치 !!', '!!!!! 완벽한 이륙 !!!!!']};
 const MEGA_LINE = {
   f: ['', '해설: 어? 포수가… 공에 실려 갑니다?!', '해설: 포수가 날아갑니다!! 높이, 높이 떠오릅니다!!'],
   r: ['', '해설: 어… 투수가 공을 안 놓고 따라가네요?', '해설: 투수가 날아갑니다!! 본인 공을 따라서요!!'],
@@ -1190,7 +1190,8 @@ function fireMega(){
     showMsg(MEGA_MSG.r[tier], 1.8); say(['', '어? 어어?', '왜 나까지', '어어어 왜 나까지'][tier], 2.5);
     comment(tier === 3 ? TXT.rmega : MEGA_LINE.r[tier], 4.5, 'shock');
     body.fallen = true; ball.pin = true;
-    showNews('투수, 본인이 던진 공을 따라 뒤로 비행 중');
+    { const px = predictLanding();   // (mega flights have no drag, so this is where he comes down unless the back wall stops him)
+      showNews(px <= -142 ? '투수, 본인이 던진 공을 따라 담장 밖으로 비행 중' : px < BWALL ? '투수, 공과 함께 외야 관중석으로 이동 중' : '투수, 본인이 던진 공을 따라 뒤로 비행 중'); }
     startScreenAds(BACK_ADS);
     later(() => { if (ball.rmega && state !== 'ready') say('…어디 가세요?', 2, 'c'); }, 1200);
   }
@@ -1263,6 +1264,54 @@ function homeRunCall(){
     later(() => { if (ball !== myBall || state === 'ready') return;
       const p = out ? placeName(ball.predX) : null;
       comment(p && Math.random() < 0.5 ? `해설: 방금 들어온 소식입니다. 포수가 ${p.name}${p.kind === 'water' ? '에서 헤엄치는 게' : ' 앞에서'} 목격됐습니다.` : pick(out ? HR.after.out : HR.after.stands), 4, 'sigh'); }, 4200);
+}
+// v54.41: the pitcher clearing the back wall gets his own home-run call, like the catcher does going the other way.
+// Behind the pitcher is centre field, so this is the one home run in the game hit the right way. Parodies of the flavour
+// of home-run calls in general (no one's exact words).
+const PHR = {
+  stands: [
+    '해설: 투수의 역전 그랜드슬램! …주자는 아무도 없었습니다!',
+    '해설: 이러면 점수는... 어디로 들어가죠?',
+    '해설: 크게 뻗어갑니다! 중견수 뒤로! 뒤로! 투수가 뒤로!',
+    '해설: 담장! 담장! 넘어갑니다! 던진 사람이 넘어갑니다!',
+    '해설: 오늘 경기 첫 정상 방향 홈런입니다! …사람이지만요!',
+    '해설: 중견수, 쳐다만 봅니다! 잡을 수가 없죠, 같은 팀이니까요!',
+    '해설: 넘어갔습니다! 공도! 공을 던진 사람도!',
+    '해설: 관중석으로! 오늘의 기념품은… 투수입니다!',
+  ],
+  out: [
+    '해설: 투수의 역전 그랜드슬램!!! 구장 밖까지 갑니다!!!',
+    '해설: 이러면 점수는... 어디로 들어가죠? 우리 팀? 상대 팀? 동네?',
+    '해설: 장외!!! 장외!!! 투수가 구장을 떠납니다!!!',
+    '해설: 굿바이!!! 굿바이 투수!!! 다음 등판은 미정입니다!!!',
+    '해설: 이 투수는!!! 이제!!! 다른 동네 소속입니다!!!',
+    '해설: 넘어갔다~ 넘어갔어요~ 투수가~~~!!!',
+    '해설: 담장 밖으로!!! 마운드엔 모자만 남았습니다!!!',
+  ],
+  outBig: [
+    '해설: 완벽한 이륙입니다!!! 관제탑, 투수 한 명 올라갑니다!!!',
+    '해설: 이건 홈런이 아닙니다!!! 이민입니다!!!',
+    '해설: 투수가!!! 본인 공보다!!! 먼저 도착할 기세입니다!!!',
+  ],
+  after: {
+    stands: ['해설: 관중석에서 투수를 돌려달라는 요청이 들어왔습니다. 저희도 원합니다.', '해설: 기록원이 묻습니다. 이건 피홈런입니까, 홈런입니까.', '해설: 투수, 관중 치킨을 같이 먹고 있습니다. 본인 의지는 아닙니다.'],
+    out: ['해설: …투수 연락 두절입니다.', '해설: 감독이 불펜에 전화합니다. 투수가 없어서요.', '해설: 이 홈런은 투수 기록입니까, 이사 기록입니까.', '해설: 투수의 귀가를 기원합니다.'],
+  },
+};
+function pitcherHomeRunCall(){
+  ball.hrCalled = true;
+  const px = predictLanding(), out = px <= -142, big = (ball.tier || 3) === 3;
+  showMsg(out ? '투수 장외 홈런!!' : '투수 홈런!', 2.4); cheer(out ? 1.4 : 1.0);
+  sndSting('homer');
+  const line = pick(out ? (big && Math.random() < 0.6 ? PHR.outBig : PHR.out) : PHR.stands), myBall = ball;
+  if (Math.random() < 0.12){                 // now and then the broadcaster lets the moment breathe first
+    comment('해설: ……', 1.2, 'shock');
+    later(() => { if (ball === myBall) comment(line, 4.5, 'shock'); }, 1300);
+  } else comment(line, 4.5, 'shock');
+  if (Math.random() < 0.55)
+    later(() => { if (ball !== myBall || state === 'ready') return;
+      const p = out ? placeName(px) : null;
+      comment(p && Math.random() < 0.5 ? `해설: 방금 들어온 소식입니다. 투수가 ${p.name}${p.kind === 'water' ? '에서 헤엄치는 게' : ' 앞에서'} 목격됐습니다.` : pick(out ? PHR.after.out : PHR.after.stands), 4, 'sigh'); }, 4200);
 }
 function catcherLaunch(){
   const tier = ball.tier || 3, k = [0, 0.45, 0.75, 1][tier];
@@ -1666,6 +1715,7 @@ function ballStep(){
   if (b.trail.length > 160) b.trail.shift();
   if (b.mega && !b.hrCalled && b.predX !== undefined && b.x >= WALL) homeRunCall();
   if (ox < WALL && b.x >= WALL && b.y < STAND_WALL_TOP){ sfx('hard', {v: 0.6, rate: 0.7, rev: 0.2}); b.x = WALL - 0.01; b.vx *= -0.35; }
+  if (b.rmega && !b.hrCalled && ox > BWALL && b.x <= BWALL && b.y >= STAND_WALL_TOP) pitcherHomeRunCall();   // v54.41: cleared the outfield wall
   if (ox > BWALL && b.x <= BWALL && b.y < STAND_WALL_TOP){ sfx('hard', {v: 0.6, rate: 0.7, rev: 0.2}); b.x = BWALL + 0.01; b.vx *= -0.35; }
   if (!big && ox < CX && b.x >= CX && b.y >= 0.45 && b.y <= 1.1){
     b.strike = true; cheer(0.4); showMsg('스트라이크!', 1.3); comment(TXT.strike, 3.5, 'shock'); sndSting('strike');
@@ -1771,7 +1821,8 @@ function showResult(){
   if (tier === 'textbook') comment_ = '정확히 18.44m. 이 게임 역사상 가장 정확한 기록이다. 포수가 처음으로 공을 잡았다. 본인이 제일 놀랐다.';
   else if (pts >= 8) comment_ += ' 투구폼만큼은 진지했다. 너, 승부에 진지하구나?';
   if (pts >= 7 && pts < 10 && d >= 0 && d < 30) comment_ += ' (진지할수록 공이 안 날아가는 건 이 게임의 오래된 비밀이다.)';
-  const megaName = r.mega ? (d >= 158 ? '포수 장외 홈런' : d > WALL ? '포수 홈런' : '포수 납치범') : TMAP[tier][1];
+  const megaName = r.mega ? (d >= 158 ? '포수 장외 홈런' : d > WALL ? '포수 홈런' : '포수 납치범')
+    : r.rmega ? (d <= -142 ? '투수 장외 홈런' : d < BWALL ? '투수 홈런' : TMAP[tier][1]) : TMAP[tier][1];   // v54.41: the pitcher's home runs too
   $('rTitle').textContent = megaName + ((r.mega || r.rmega) ? ' ' + '★'.repeat(r.tier) + '☆'.repeat(3 - r.tier) : '');
   $('rTry').textContent = `경기 결과 · ${tries}번째 투구`;
   $('rDist').textContent = (back ? '← ' : '') + score.toFixed(1) + ' m';

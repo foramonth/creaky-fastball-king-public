@@ -18,7 +18,7 @@ def chk_cmp(out):
     if len(lists) != 1: return 'physics differ: ' + '; '.join(f'{r[0]} fwd>5={r[2]}' for r in rows)
     if int(rows[0][2]) != CMP_EXPECT: return f'fwd>5 is {rows[0][2]}, expected {CMP_EXPECT}'
 def chk_demo2(out):
-    need = ['삐짐', '셀프 수비', '포수 장외 홈런 ★★★', '투수 자진 납치 ★★★', '10점짜리 스트라이크', '직접 배달']
+    need = ['삐짐', '셀프 수비', '포수 장외 홈런 ★★★', '투수 장외 홈런 ★★★', '10점짜리 스트라이크', '직접 배달']
     miss = [t for t in need if t not in out]
     if miss: return 'missing: ' + ', '.join(miss)
     if last(out) != '[]': return 'page errors: ' + last(out)
@@ -51,6 +51,7 @@ FULL = [
     ('stallaudio', ['stallaudio.py', 'pitcher.html'], chk_result),
     ('chantbake',  ['chantbake.py'], chk_result),
     ('idlecost',   ['idlecost.py'], chk_result),
+    ('pitcherhr',  ['pitcherhr.py'], chk_result),
     ('tickerpin',  ['tickerpin.py'], chk_result),
     ('fontembed',  ['fontembed.py'], chk_result),
     ('cspcheck',   ['cspcheck.py'], chk_result),
@@ -68,7 +69,7 @@ FULL = [
     ('mutetest',   ['mutetest.py'], chk_noerr),
     ('fuzz',       ['fuzz2.py', 'pitcher_release.html', '150', '7'], chk_fuzz),
 ]
-QUICK = ['cmp', 'demo2', 'resettimer', 'savens', 'tutreveal', 'sfxresume', 'wallaloop', 'stallaudio', 'chantbake', 'idlecost', 'fuzz']
+QUICK = ['cmp', 'demo2', 'resettimer', 'savens', 'tutreveal', 'sfxresume', 'wallaloop', 'stallaudio', 'chantbake', 'idlecost', 'pitcherhr', 'fuzz']
 UI = ['ov', 'k1024', 'm1024b', 'tuttest3', 'tickerpin', 'fontembed', 'cspcheck', 'mobilenote', 'ogmeta']
 
 def main():
