@@ -295,6 +295,7 @@ function startCrowd(){
   if (!SND.wallaTimer) SND.wallaTimer = setInterval(() => { if (AC && SND.walla && !SND.loopOn && AC.state === 'running') sndWalla(AC.currentTime, AC.currentTime + 0.4); }, 150);
   setTimeout(wallaBake, 1200);                                    // bake once things have settled
   setTimeout(() => chantBake(138), 2600);                         // v54.33: the chant too (after the murmur's bake)
+  setTimeout(musicBakeAll, 400);                                  // v54.34: the band's crowd shouts and claps
 }
 // v54.31: after a big roar the stands keep buzzing for a while and settle slowly, instead of the roar stopping and leaving
 // the much quieter everyday murmur (about 25 dB down) — that drop read as "the sound died" on the result screen.
@@ -2223,13 +2224,57 @@ function crowdShoutOne(t, f0, vowel, dur, v, pan, dest){
   for (const [k, q, a] of [[0, 6, 1], [1, 8, 0.7], [2, 10, 0.25]]){ const f = AC.createBiquadFilter(), fg = AC.createGain(); f.type = 'bandpass'; f.frequency.value = F[k]*(0.95 + Math.random()*0.1); f.Q.value = q; fg.gain.value = a; o.connect(f).connect(fg).connect(g); }
   let n = g; if (AC.createStereoPanner){ const p = AC.createStereoPanner(); p.pan.value = pan; n = g.connect(p); } n.connect(dest); o.start(t); o.stop(t + dur + 0.6);
 }
-function crowdShout(t, vowel, dur, pitch, v){ const dest = bandBusOf();
+function crowdShoutVoices(t, vowel, dur, pitch, v, dest){
   for (let i = 0; i < 34; i++){ const male = Math.random() < 0.55; crowdShoutOne(t + (Math.random() - 0.3)*0.05, (male ? 150 : 270)*pitch*(0.9 + Math.random()*0.2), vowel, dur*(0.85 + Math.random()*0.3), v*(0.5 + Math.random()*0.7), (Math.random()*2 - 1)*0.9, dest); } }
-function crowdClap(t, v){ const dest = bandBusOf();
+function crowdClapHits(t, v, dest){
   for (let i = 0; i < 26; i++){ const s = AC.createBufferSource(); s.buffer = getNoise(); const f = AC.createBiquadFilter(), g = AC.createGain(), tt = t + (Math.random() - 0.4)*0.025;
     f.type = 'bandpass'; f.frequency.value = 900 + Math.random()*900; f.Q.value = 1.2; g.gain.setValueAtTime(v*(0.5 + Math.random()*0.6), tt); g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.03);
     s.connect(f).connect(g).connect(dest); s.start(Math.max(0, tt), Math.random()*2); s.stop(Math.max(0, tt) + 0.05); } }
 
+// v54.34: the band's crowd shouts (34 voices x 3 filters) and claps (26 filtered bursts) were built live on every beat
+// they fall on: about half of the music's audio work, on the result screen too, where the sound still dropped out at times.
+// Each kind is now baked once (same code, OfflineAudioContext) and played as one buffer. A tempo that hasn't been baked yet
+// (the hurry-up speeds) plays live once while its bake runs.
+const MUSIC_BAKE = {bufs: {}, busy: {}};
+const SHOUT_LEAD = 0.02, CLAP_LEAD = 0.015, SHOUT_REF = 0.018, CLAP_REF = 0.15;   // baked at the level the song uses (the fades end at a fixed floor, so level isn't quite linear)
+async function musicBakeOne(key, len, takes, fn){
+  if (!AC || typeof OfflineAudioContext === 'undefined' || MUSIC_BAKE.bufs[key] || MUSIC_BAKE.busy[key]) return;
+  MUSIC_BAKE.busy[key] = true;
+  try {
+    const sr = AC.sampleRate, bufs = [];
+    for (let k = 0; k < takes; k++){
+      const off = new OfflineAudioContext(2, Math.ceil(len*sr), sr), live = AC;
+      AC = off; try { fn(off.destination); } finally { AC = live; }
+      bufs.push(await off.startRendering());
+    }
+    MUSIC_BAKE.bufs[key] = bufs;
+  } catch(e){} finally { MUSIC_BAKE.busy[key] = false; }
+}
+function musicBakedPlay(bufs, t, v, lead, dest){
+  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = bufs[Math.floor(Math.random()*bufs.length)]; g.gain.value = v;
+  s.connect(g).connect(dest); const st = t - lead, now = AC.currentTime;
+  if (st >= now) s.start(st); else s.start(now, Math.min(now - st, s.buffer.duration - 0.01));
+}
+const shoutKey = (vowel, dur, pitch) => 's' + vowel + pitch + '|' + Math.max(1, Math.round(dur*40));
+function shoutBake(vowel, dur, pitch){
+  const dq = Math.max(1, Math.round(dur*40))/40;
+  return musicBakeOne(shoutKey(vowel, dur, pitch), SHOUT_LEAD + dq*1.15 + 0.7, 4, d => crowdShoutVoices(SHOUT_LEAD, vowel, dq, pitch, SHOUT_REF, d));
+}
+function crowdShout(t, vowel, dur, pitch, v){
+  const dest = bandBusOf(), bufs = MUSIC_BAKE.bufs[shoutKey(vowel, dur, pitch)];
+  if (bufs) return musicBakedPlay(bufs, t, v/SHOUT_REF, SHOUT_LEAD, dest);
+  shoutBake(vowel, dur, pitch); crowdShoutVoices(t, vowel, dur, pitch, v, dest);
+}
+function crowdClap(t, v){
+  const dest = bandBusOf(), bufs = MUSIC_BAKE.bufs.clap;
+  if (bufs) return musicBakedPlay(bufs, t, v/CLAP_REF, CLAP_LEAD, dest);
+  musicBakeOne('clap', CLAP_LEAD + 0.1, 4, d => crowdClapHits(CLAP_LEAD, CLAP_REF, d)); crowdClapHits(t, v, dest);
+}
+async function musicBakeAll(){                                       // the shouts at the normal tempo, ready before the first chorus
+  const sp = 60/138;
+  await musicBakeOne('clap', CLAP_LEAD + 0.1, 4, d => crowdClapHits(CLAP_LEAD, CLAP_REF, d));
+  await shoutBake('e', 0.3, 1.25); await shoutBake('i', sp*0.6, 1.15); await shoutBake('eo', sp*0.8, 1.0);
+}
 // ---- the song: an 8-beat drum cadence once, then a 64-beat loop: tune · call & response · tune again (glock + trombones) · second tune ----
 function musicBuild(){
   const intro = Array.from({length: 8}, () => []), loop = Array.from({length: 64}, () => []);
