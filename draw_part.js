@@ -827,7 +827,7 @@ function drawBackdrop(space){
   if (BD.key !== key){ BD.key = key; BD.stad = bdTile(paintStadium); BD.town = bdTile(paintTown); }
   // v54.35: the far grandstand is a real place behind the field (drawn from -185m to 200m, a little past the near stands). It moves with depth parallax, slower than
   // the ground, but its seats and its ends move together, so flying out of the park leaves the stadium behind.
-  const yb = gy() - BD.BH + 2, Wc = W/2 + shX, rate = Math.min(cam.z*0.5, 6);
+  const yb = gy() - BD.BH + 2, Wc = W/2 + shX, rate = Math.min(cam.z, 6);   // v54.37: zoomed out (flights) it moves with the ground; zoomed in it stays slow
   const fx = x => Wc + (x - cam.x)*rate, sl = fx(-185), sr = fx(200);   // a little wider than the near stands, so its ends sit behind them
   const cl = v => Math.max(-10, Math.min(W + 10, v));
   const layer = (img, par, x0, x1) => {
