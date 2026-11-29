@@ -1248,6 +1248,13 @@ const HR = {
     out: ['해설: …포수 연락 두절입니다.', '해설: 방금 들어온 소식입니다. 포수가 국밥집에서 목격됐습니다.', '해설: 이 홈런은 투수 기록입니까, 포수 기록입니까.', '해설: 포수의 귀가를 기원합니다.'],
   },
 };
+// v54.42: the follow-up line ("…seen outside the PC방", "…out of contact") waited a fixed 4.2s after the home-run call,
+// and a long mega flight was still in the air then: the caster reported where he'd landed before he had. Now it waits for the
+// landing itself, then a beat. (later() drops it if the pitch is reset first.)
+function afterLanding(myBall, ms, fn){
+  const tick = () => { if (ball !== myBall || state === 'ready') return; if (myBall.landed) later(fn, ms); else later(tick, 150); };
+  later(tick, 150);
+}
 function homeRunCall(){
   ball.hrCalled = true;
   const out = ball.predX >= 158, big = (ball.tier || 3) === 3;
@@ -1260,10 +1267,10 @@ function homeRunCall(){
     comment('해설: ……', 1.2, 'shock');
     later(() => { if (ball === myBall) comment(line, 4.5, 'shock'); }, 1300);
   } else comment(line, 4.5, 'shock');
-  if (Math.random() < 0.55)                  // and sometimes a dry follow-up once the dust settles
-    later(() => { if (ball !== myBall || state === 'ready') return;
+  if (Math.random() < 0.55)                  // and sometimes a dry follow-up once the dust settles (v54.42: after he lands)
+    afterLanding(myBall, 1200, () => {
       const p = out ? placeName(ball.predX) : null;
-      comment(p && Math.random() < 0.5 ? `해설: 방금 들어온 소식입니다. 포수가 ${p.name}${p.kind === 'water' ? '에서 헤엄치는 게' : ' 앞에서'} 목격됐습니다.` : pick(out ? HR.after.out : HR.after.stands), 4, 'sigh'); }, 4200);
+      comment(p && Math.random() < 0.5 ? `해설: 방금 들어온 소식입니다. 포수가 ${p.name}${p.kind === 'water' ? '에서 헤엄치는 게' : ' 앞에서'} 목격됐습니다.` : pick(out ? HR.after.out : HR.after.stands), 4, 'sigh'); });
 }
 // v54.41: the pitcher clearing the back wall gets his own home-run call, like the catcher does going the other way.
 // Behind the pitcher is centre field, so this is the one home run in the game hit the right way. Parodies of the flavour
@@ -1309,9 +1316,9 @@ function pitcherHomeRunCall(){
     later(() => { if (ball === myBall) comment(line, 4.5, 'shock'); }, 1300);
   } else comment(line, 4.5, 'shock');
   if (Math.random() < 0.55)
-    later(() => { if (ball !== myBall || state === 'ready') return;
+    afterLanding(myBall, 1200, () => {
       const p = out ? placeName(px) : null;
-      comment(p && Math.random() < 0.5 ? `해설: 방금 들어온 소식입니다. 투수가 ${p.name}${p.kind === 'water' ? '에서 헤엄치는 게' : ' 앞에서'} 목격됐습니다.` : pick(out ? PHR.after.out : PHR.after.stands), 4, 'sigh'); }, 4200);
+      comment(p && Math.random() < 0.5 ? `해설: 방금 들어온 소식입니다. 투수가 ${p.name}${p.kind === 'water' ? '에서 헤엄치는 게' : ' 앞에서'} 목격됐습니다.` : pick(out ? PHR.after.out : PHR.after.stands), 4, 'sigh'); });
 }
 function catcherLaunch(){
   const tier = ball.tier || 3, k = [0, 0.45, 0.75, 1][tier];
