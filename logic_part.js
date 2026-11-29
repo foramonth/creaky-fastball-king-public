@@ -1323,6 +1323,15 @@ let acc = 0, last = performance.now();
 let running = true, frameVisible = true, lastFrameAt = performance.now(), audioParked = false;
 function parkAudio(){ if (AC && AC.state === 'running'){ try { AC.suspend(); } catch(e){} audioParked = true; } }
 function unparkAudio(){ if (AC && audioParked && AC.state === 'suspended'){ try { AC.resume(); } catch(e){} } audioParked = false; }
+// v54.32: self-heal. While frames are drawn the sound should be on; if the context is found suspended anyway (a park
+// whose resume got lost, or the browser/OS pausing the output), ask for it back instead of waiting for a key press.
+// Muting uses the output gain, never suspend(), so this can't undo the M key.
+let audioHealAt = 0;
+function audioHeal(t){
+  if (!AC || AC.state === 'running' || AC.state === 'closed' || t - audioHealAt < 500) return;
+  audioHealAt = t; audioParked = false;
+  try { const pr = AC.resume(); if (pr && pr.catch) pr.catch(() => {}); } catch(e){}
+}
 function canRun(){ return !document.hidden && frameVisible; }
 function wake(){ dozing = false; if (canRun() && !running){ running = true; last = performance.now(); acc = 0; requestAnimationFrame(frame); } }
 if ('IntersectionObserver' in window){
@@ -1332,7 +1341,9 @@ if ('IntersectionObserver' in window){
 // if the browser stops giving us frames (frame closed / display:none), silence the sound too
 // (but a screen that is merely idle — drawing paused on purpose — keeps its crowd and organ going)
 let dozing = false;
-setInterval(() => { if (performance.now() - lastFrameAt > 700 && !(dozing && canRun())) parkAudio(); }, 400);
+// v54.32: 2s, not 0.7s. A heavy scene on a slow PC (or while screen recording) can hold frames back for most of a
+// second while timers still run; parking the sound for that read as "the sound dies" mid-flight.
+setInterval(() => { if (performance.now() - lastFrameAt > 2000 && !(dozing && canRun())) parkAudio(); }, 400);
 document.addEventListener('visibilitychange', () => { if (document.hidden) parkAudio(); else { if (dozing) unparkAudio(); wake(); } });
 // Leaving the page closes the audio. Everything tied to that AudioContext goes with it, including the per-sound
 // cooldown clock (SFX.last) and play counts (SFX.live): a new context starts its clock at 0, so stale values
@@ -1360,6 +1371,7 @@ function frame(t){
   lastFrameAt = performance.now();
   if (!canRun()){ running = false; parkAudio(); return; }
   if (audioParked) unparkAudio();
+  audioHeal(t);
   flushChord(false);
   let dt = Math.min(0.05, (t - last)/1000); last = t; acc += paused ? 0 : dt*timeScale();
   let n = 0;
