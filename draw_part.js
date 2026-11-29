@@ -257,6 +257,9 @@ function drawFacilitiesOrig(vl, vr){   // the original look, still used for the 
     }
   }
 }
+function signText(t, x, y, fs, col, lum){                       // white letters on a dark panel, dark ones on a light panel
+  ctx.fillStyle = lum < 170 ? '#fffdf4' : '#1d1a16'; ctx.fillText(t, x, y);
+}
 function drawFacilityLabels(vl, vr){
   if (cam.z < 0.25) return;
   ctx.textAlign = 'center';
@@ -264,10 +267,36 @@ function drawFacilityLabels(vl, vr){
     const [x, w, h, kind, , label] = f;
     if (x + w/2 < vl || x - w/2 > vr) continue;
     const top = kind === 'shop' ? h - 1.55 : kind === 'water' || kind === 'cars' ? 4.5 : kind === 'ferris' ? h + 3.5 : kind === 'station' ? h + 4.6 : h + 2;
+    if (kind === 'shop'){                                             // v54.38: lettering painted on the signboard, sized with it
+      // signboard (drawFacilities): (w - 0.8) m wide, 1.5 m tall. Name in the display face; a "(…)" aside becomes a small tag.
+      const main = label.replace(/\s*\(.*\)\s*/, ''), aside = (label.match(/\((.*)\)/) || [])[1] || '';
+      const col = f[4], lum = parseInt(col.slice(1, 3), 16)*0.299 + parseInt(col.slice(3, 5), 16)*0.587 + parseInt(col.slice(5, 7), 16)*0.114;
+      ctx.font = '400 100px "CFK Display", sans-serif'; const mw = ctx.measureText(main).width;
+      ctx.font = '900 100px "CFK Sans", sans-serif'; const aw = aside ? ctx.measureText(aside).width : 0;
+      const fit = cam.z*(w - 0.8)*0.84, fsS = Math.min(cam.z*0.95, 100*fit/(mw + (aside ? aw*0.45 + 60 : 0)));
+      if (fsS >= 6){
+        const [lx, ly] = W2S(x, h - 2.3 + 0.75), fa = fsS*0.45, tagW = aside ? aw*fa/100 + fa*0.9 : 0, tot = mw*fsS/100 + (aside ? tagW + fsS*0.25 : 0);
+        let tx = lx - tot/2;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+        ctx.font = `400 ${fsS}px "CFK Display", sans-serif`;
+        signText(main, tx, ly + fsS*0.05, fsS, col, lum);
+        if (aside){ tx += mw*fsS/100 + fsS*0.25;                       // the aside: a little white tag
+          ctx.fillStyle = '#fffdf4'; ctx.strokeStyle = '#1d1a16'; ctx.lineWidth = Math.max(1, fa*0.12);
+          ctx.beginPath(); ctx.roundRect(tx, ly - fa*0.75, tagW, fa*1.5, fa*0.35); ctx.fill(); ctx.stroke();
+          ctx.font = `900 ${fa}px "CFK Sans", sans-serif`; ctx.fillStyle = '#1d1a16'; ctx.fillText(aside, tx + fa*0.45, ly + fa*0.06); }
+        ctx.textAlign = 'center';
+        // the vertical sign by the door: the first syllables, stacked
+        const vb = 3.6, vt = h - 2.6, v = [...main.replace(/\s/g, '')].slice(0, 3), cell = cam.z*(vt - vb)/v.length;
+        const [vx, vy] = W2S(x + w/2 - 0.9, vt), vs = Math.min(cam.z*0.7, cell*0.78);
+        if (vt - vb >= 1.6 && vs >= 7){ ctx.textAlign = 'center'; ctx.font = `400 ${vs}px "CFK Display", sans-serif`;
+          v.forEach((c, k) => signText(c, vx, vy + (k + 0.5)*cell + vs*0.05, vs, col, lum)); }
+        ctx.textBaseline = 'alphabetic';
+      }
+      continue;
+    }
     const [sx, sy] = W2S(x, top);
     const fs = Math.max(11, Math.min(18, cam.z*1.1));
     ctx.font = `900 ${fs}px "CFK Sans", sans-serif`;
-    if (kind === 'shop' && cam.z*w > ctx.measureText(label).width + 6){ ctx.fillStyle = '#1d1a16'; ctx.fillText(label, sx, sy + fs*0.35); continue; }
     const tw = ctx.measureText(label).width + 12;
     ctx.fillStyle = 'rgba(251,246,234,.92)'; ctx.fillRect(sx - tw/2, sy - fs - 4, tw, fs + 8);
     ctx.fillStyle = '#1d1a16'; ctx.fillText(label, sx, sy - 3);
@@ -1045,9 +1074,13 @@ function drawFacilities(vl, vr){
     if (detail){ for (let i = x0 + 2.4; i < x1 - 1; i += 2.4) R(i, 0, 0.12, 2.3, '#6d7177');
       ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x0 + 0.2, 2.9); for (let i = 0; i <= 8; i++){ const ax = x0 + 0.2 + i*(w - 0.4)/8; ctx.quadraticCurveTo(ax - (w - 0.4)/16, 2.25, ax, 2.9); } ctx.lineTo(x1 - 0.2, 3.3); ctx.lineTo(x0 + 0.2, 3.3); ctx.fill();   // scalloped awning
       for (let y = 3.6; y < h - 2.6; y += 2.5) for (let i = x0 + 1; i < x1 - 2; i += 2.6){ R(i, y, 1.8, 1.4, '#6d7177'); R(i + 0.12, y + 0.12, 1.56, 1.16, hash(i + y*3 + x) > 0.45 ? '#fff3b0' : 'rgba(120,150,170,.8)'); }
-      R(x1 - 1.6, 1, 0.4, 0.15, '#6d7177'); RR(x1 - 1.4, h*0.35, 1.0, h*0.45, 0.3, col);           // vertical sign
       R(x0 + 1, h, 1.6, 0.9, '#b9b3a8'); R(x0 + 3, h, 0.12, 1.6, '#7d8f99'); }                          // AC unit, antenna
-    RR(x0 + 0.4, h - 2.3, w - 0.8, 1.5, 0.3, '#fbf6ea'); R(x0 + 0.4, h - 2.3, w - 0.8, 0.25, col);       // signboard (its words come from drawFacilityLabels)
+    // signboard across the top floor, and a vertical sign below it by the door (only where the wall has room for it)
+    // v54.38 (user's pick of three): a panel in the shop's colour in a thin silver frame, the usual 동네 상가 sign
+    const sbx = x0 + 0.4, sby = h - 2.3, sbw = w - 0.8, vb = 3.6, vt = h - 2.6, vOk = vt - vb >= 1.6;
+    const board = (bx, by, bw, bh, r) => { RR(bx - 0.12, by - 0.12, bw + 0.24, bh + 0.24, r + 0.1, '#d5d8dc'); RR(bx, by, bw, bh, r, col); };
+    board(sbx, sby, sbw, 1.5, 0.3);
+    if (detail && vOk){ R(x1 - 0.95, vt, 0.1, 0.25, '#4b5263'); R(x1 - 0.95, vb - 0.25, 0.1, 0.25, '#4b5263'); board(x1 - 1.45, vb, 1.1, vt - vb, 0.25); }
   }
 }
 
