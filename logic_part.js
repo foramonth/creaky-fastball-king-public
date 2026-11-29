@@ -294,6 +294,7 @@ function startCrowd(){
   if (WALLA_LOOP.bufs){ wallaLoopStart(0); return; }              // already baked (e.g. back from the back/forward cache)
   if (!SND.wallaTimer) SND.wallaTimer = setInterval(() => { if (AC && SND.walla && !SND.loopOn && AC.state === 'running') sndWalla(AC.currentTime, AC.currentTime + 0.4); }, 150);
   setTimeout(wallaBake, 1200);                                    // bake once things have settled
+  setTimeout(() => chantBake(138), 2600);                         // v54.33: the chant too (after the murmur's bake)
 }
 // v54.31: after a big roar the stands keep buzzing for a while and settle slowly, instead of the roar stopping and leaving
 // the much quieter everyday murmur (about 25 dB down) — that drop read as "the sound died" on the result screen.
@@ -355,25 +356,48 @@ function sndSting(kind){
 }
 // the 응원단: the big cheering drum, 막대풍선 thundersticks and the stand chanting "삐-걱! 삐-걱! 최강 삐-걱!",
 // started on the band's next beat so the two never fight over the tempo. A crowd sound, so it is not ducked with the music.
-const CHANT = {bus: null, nextAt: 0};
+const CHANT = {bus: null, nextAt: 0, bufs: {}, baking: false};
 function chantBus(){ if (CHANT.bus) return CHANT.bus; const b = AC.createGain(); b.gain.value = 0.25; b.connect(OUT);
   if (SFX.rev){ const r = AC.createGain(); r.gain.value = 0.5; b.connect(r).connect(SFX.rev); } return CHANT.bus = b; }
-function chantDrum(t, v){ const d = chantBus(), o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.25);
+function chantDrum(t, v, d){ const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.25);
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55); o.connect(g).connect(d); o.start(t); o.stop(t + 0.6);
   const s = AC.createBufferSource(); s.buffer = getNoise(); const f = AC.createBiquadFilter(), sg = AC.createGain(); f.type = 'lowpass'; f.frequency.value = 900;
   sg.gain.setValueAtTime(v*0.6, t); sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.08); s.connect(f).connect(sg).connect(d); s.start(t, Math.random()*2); s.stop(t + 0.1); }
-function chantSticks(t, v){ const d = chantBus();
+function chantSticks(t, v, d){
   for (let i = 0; i < 18; i++){ const s = AC.createBufferSource(); s.buffer = getNoise(); const f = AC.createBiquadFilter(), g = AC.createGain(), tt = Math.max(AC.currentTime, t + (Math.random() - 0.5)*0.03);
     f.type = 'bandpass'; f.frequency.value = 700 + Math.random()*500; f.Q.value = 3; g.gain.setValueAtTime(v*(0.5 + Math.random()*0.5), tt); g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.05);
     s.connect(f).connect(g).connect(d); s.start(tt, Math.random()*2); s.stop(tt + 0.06); } }
-function crowdChant(){
-  if (!AC || !OUT || !SFX.bus) return; const d = chantBus(), sp = 60/(ORG.bpm || 138);
-  const t0 = ORG.gain && ORG.next > AC.currentTime + 0.05 ? ORG.next : AC.currentTime + 0.1;
-  for (let b = 0; b < 8; b++){ chantDrum(t0 + b*sp, b % 4 === 0 ? 0.55 : 0.4); chantSticks(t0 + b*sp, 0.09); chantSticks(t0 + (b + 0.5)*sp, 0.05); }
+// v54.33: the chant used to be scheduled live all at once: ~3,400 nodes (34 voices x 8 shouts, each with 3 filters,
+// plus 288 stick hits) created in one frame, all wired into the graph for its whole length. On a slower PC that was more
+// than the audio thread could render, and every sound dropped out on the result screen. Now it is baked once
+// (OfflineAudioContext, same voices) and each chant is one buffer playing: 2 nodes.
+function chantScore(d, t0, sp){
+  for (let b = 0; b < 8; b++){ chantDrum(t0 + b*sp, b % 4 === 0 ? 0.55 : 0.4, d); chantSticks(t0 + b*sp, 0.09, d); chantSticks(t0 + (b + 0.5)*sp, 0.05, d); }
   for (const [b, vowel, len, pitch] of [[0, 'i', 0.5, 1.15], [1, 'eo', 0.35, 1.0], [2, 'i', 0.5, 1.15], [3, 'eo', 0.35, 1.0], [4, 'e', 0.3, 1.1], [4.5, 'a', 0.3, 1.2], [5, 'i', 0.5, 1.15], [6, 'eo', 0.5, 1.0]])
     for (let i = 0; i < 34; i++){ const male = Math.random() < 0.55;
       crowdShoutOne(t0 + b*sp + (Math.random() - 0.3)*0.05, (male ? 150 : 270)*pitch*(0.9 + Math.random()*0.2), vowel, len*sp*2*(0.85 + Math.random()*0.3), 0.016*(0.5 + Math.random()*0.7), (Math.random()*2 - 1)*0.9, d); }
-  for (let k = 0; k < 6; k++) chantDrum(t0 + (7 + k/6)*sp, 0.25 + k*0.04);
+  for (let k = 0; k < 6; k++) chantDrum(t0 + (7 + k/6)*sp, 0.25 + k*0.04, d);
+}
+const CHANT_LEAD = 0.06;                                            // the baked chant starts this far into its buffer
+async function chantBake(bpm){
+  if (!AC || typeof OfflineAudioContext === 'undefined' || CHANT.baking) return;
+  const key = Math.round(bpm); if (CHANT.bufs[key]) return;
+  CHANT.baking = true;
+  try {
+    const sp = 60/key, sr = AC.sampleRate, bufs = [];
+    for (let v = 0; v < 2; v++){                                    // two takes, so it isn't the same crowd every time
+      const off = new OfflineAudioContext(2, Math.ceil((CHANT_LEAD + 8*sp + 1.4)*sr), sr), live = AC;
+      AC = off; try { chantScore(off.destination, CHANT_LEAD, sp); } finally { AC = live; }   // the same voice code, pointed at the offline context
+      bufs.push(await off.startRendering());
+    }
+    CHANT.bufs[key] = bufs;
+  } catch(e){} finally { CHANT.baking = false; }
+}
+function crowdChant(){
+  if (!AC || !OUT || !SFX.bus) return; const d = chantBus(), bpm = ORG.bpm || 138, bufs = CHANT.bufs[Math.round(bpm)];
+  if (!bufs){ chantBake(bpm); return; }                             // not baked for this tempo yet: skip this one rather than build it live
+  const t0 = ORG.gain && ORG.next > AC.currentTime + 0.05 ? ORG.next : AC.currentTime + 0.1;
+  const src = AC.createBufferSource(); src.buffer = bufs[Math.floor(Math.random()*bufs.length)]; src.connect(d); src.start(Math.max(AC.currentTime, t0 - CHANT_LEAD));
 }
 function sndBlock(hi){                                               // a wood block for the hurry tick-tock (a stadium clock, not a beeper)
   if (!AC) return; const t = AC.currentTime, f = hi ? 1700 : 1250, o = AC.createOscillator(), g = AC.createGain();
