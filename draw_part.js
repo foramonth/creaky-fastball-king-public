@@ -428,16 +428,20 @@ function drawPitcher(){
 }
 function drawPitcherCore(){
   ctx.save();
-  if (ball && ball.pin){ const pl = P[I.pelvis], sc = Math.max(1, 80/(cam.z*1.8)); ctx.translate(pl.x, pl.y); ctx.scale(sc, sc); ctx.translate(-pl.x, -pl.y); }
+  if (ball && ball.pin){ const pl = P[I.pelvis], sc = pinnedPitcherScale(); ctx.translate(pl.x, pl.y); ctx.scale(sc, sc); ctx.translate(-pl.x, -pl.y); }
   drawPitcherBody();
   if (jointTags || tut) drawJointDots();
   ctx.restore();
 }
 // '관절 표시': a yellow dot on every joint the keys can move (shoulder, elbows, hands, hip, knees, ankles)
 const DOT_JOINTS = [I.neck, I.relb, I.rhand, I.gelb, I.pelvis, I.lknee, I.bknee, I.lank, I.bank];
+// a pitcher flying with the ball is drawn enlarged around the pelvis so he stays visible when zoomed far out
+function pinnedPitcherScale(){ return ball && ball.pin ? Math.max(1, 80/(cam.z*1.8)) : 1; }
 function drawJointDots(){
-  const r = Math.max(0.045, 4.5/cam.z);
-  ctx.save(); ctx.fillStyle = '#ffd21a'; ctx.strokeStyle = '#1d1a16'; ctx.lineWidth = Math.max(0.02, 1.6/cam.z);
+  // v54.40: the dots are drawn inside that enlargement too, so they grew with it (a 4.5px dot became ~50px in flight).
+  // Their screen size is now the same in flight as on the mound.
+  const z = cam.z*pinnedPitcherScale(), r = Math.max(0.045, 4.5/z);
+  ctx.save(); ctx.fillStyle = '#ffd21a'; ctx.strokeStyle = '#1d1a16'; ctx.lineWidth = Math.max(0.02, 1.6/z);
   for (const j of DOT_JOINTS){ const p = P[j]; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill(); ctx.stroke(); }
   ctx.restore();
 }
