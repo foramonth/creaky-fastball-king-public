@@ -857,7 +857,10 @@ function drawBackdrop(space){
   // v54.35: the far grandstand is a real place behind the field (drawn from -185m to 200m, a little past the near stands). It moves with depth parallax, slower than
   // the ground, but its seats and its ends move together, so flying out of the park leaves the stadium behind.
   const yb = gy() - BD.BH + 2, Wc = W/2 + shX, rate = Math.min(cam.z, 6);   // v54.37: zoomed out (flights) it moves with the ground; zoomed in it stays slow
-  const fx = x => Wc + (x - cam.x)*rate, sl = fx(-185), sr = fx(200);   // a little wider than the near stands, so its ends sit behind them
+  const fx = x => Wc + (x - cam.x)*rate, sl0 = fx(-185), sr0 = fx(200);   // a little wider than the near stands, so its ends sit behind them
+  // v54.39: never past the park itself. Zoomed in just outside the park (a ball that barely clears a wall), the slow parallax
+  // put the far grandstand behind the parking lot and the shops; it now stops where the near stands end (-142m / 160m).
+  const sl = Math.max(sl0, W2S(-142, 0)[0]), sr = Math.min(sr0, W2S(160, 0)[0]);
   const cl = v => Math.max(-10, Math.min(W + 10, v));
   const layer = (img, par, x0, x1) => {
     if (x1 <= x0) return;
@@ -866,15 +869,15 @@ function drawBackdrop(space){
     for (let x = -off; x < W; x += BD.TW) if (x + BD.TW > x0 && x < x1) ctx.drawImage(img, x, yb, BD.TW, BD.BH);
     ctx.restore();
   };
-  layer(BD.town, 0.02, -10, cl(sl - 70));
-  layer(BD.town, 0.02, cl(sr + 70), W + 10);
+  layer(BD.town, 0.02, -10, cl(Math.min(sl, sr)));
+  layer(BD.town, 0.02, cl(Math.max(sr, sl)), W + 10);
   if (sr + 80 > 0 && sl - 80 < W){
     const a = cl(sl), b = cl(sr);
     if (b > a){ ctx.save(); ctx.beginPath(); ctx.rect(a, 0, b - a, H); ctx.clip();
-      for (let x = sl + Math.floor((a - sl)/BD.TW)*BD.TW; x < b; x += BD.TW) ctx.drawImage(BD.stad, x, yb, BD.TW, BD.BH);
+      for (let x = sl0 + Math.floor((a - sl0)/BD.TW)*BD.TW; x < b; x += BD.TW) ctx.drawImage(BD.stad, x, yb, BD.TW, BD.BH);   // seats stay anchored to the stand
       ctx.restore(); }
     const BH = BD.BH, roofY = yb + BH - 262, deckY = yb + BH - 160, bot = yb + BH;
-    for (const [x, d] of [[sl, -1], [sr, 1]]){                      // the end of the stand: a stepped concrete end wall and a light tower
+    if (sr > sl) for (const [x, d] of [[sl, 1], [sr, -1]]){          // the end of the stand: a stepped concrete end wall and a light tower (built inward)
       if (x + 90 < 0 || x - 90 > W) continue;
       ctx.fillStyle = '#7b8590'; ctx.strokeStyle = '#2a3038'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
       ctx.beginPath(); ctx.moveTo(x, roofY - 3); ctx.lineTo(x + d*18, roofY - 3); ctx.lineTo(x + d*18, deckY); ctx.lineTo(x + d*44, deckY + 10);
