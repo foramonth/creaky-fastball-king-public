@@ -49,12 +49,15 @@
 
 ```bash
 pip install playwright fonttools brotli   # node도 필요해요 (문법 검사)
+python3 -m playwright install chromium    # 테스트용 브라우저 (이미 크롬/크로미움이 있으면 생략 가능)
 python3 build_release.py                  # pitcher.html(확인용) + pitcher_release.html(출시용)만 만들어요
 python3 build_release.py 1.0              # 위 두 파일 + dist/에 버전 파일 2개, 그리고 site/index.html(웹 배포본)도 갱신해요
 python3 tests/run_all.py --quick          # 기본 테스트
 ```
 
 - `site/index.html`은 **버전 번호를 붙여 실행할 때만** 출시용으로 덮어써요. 번호 없이 실행하면 그대로예요.
+- 테스트는 `/usr/bin/google-chrome`, `/usr/bin/chromium`, `/usr/bin/chromium-browser` 순으로 브라우저를 찾고, 없으면 Playwright가 설치한 브라우저를 써요. 다른 위치라면 `CFK_CHROME=/경로/chrome python3 tests/run_all.py --quick`처럼 지정해요.
+- 배포된 파일이 어느 버전인지는 HTML 머리말의 `<meta name="cfk-build" content="v…">`로 확인할 수 있어요(버전 없이 빌드하면 `dev`).
 - `pitcher.html`, `pitcher_release.html`, `dist/`는 빌드 결과물이라 저장소에 올리지 않아요(`.gitignore`). `site/index.html`은 웹 배포에 쓰이므로 저장소에 들어 있어요.
 
 ## 폰트 라이선스

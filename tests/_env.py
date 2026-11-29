@@ -1,10 +1,12 @@
 # Where the built HTML files live and which Chrome to use. Every test imports this, so no test hard-codes a path.
 #   CFK_ROOT    folder with pitcher.html / pitcher_release.html (default: the repo root, one level up)
-#   CFK_CHROME  Chrome/Chromium binary (default: /usr/bin/google-chrome if present, else Playwright's own browser)
+#   CFK_CHROME  Chrome/Chromium binary (default: the first of google-chrome / chromium / chromium-browser found on this
+#               machine, else Playwright's own browser, which needs `python3 -m playwright install chromium` once)
 import os, pathlib
 ROOT = pathlib.Path(os.environ.get('CFK_ROOT') or pathlib.Path(__file__).resolve().parent.parent)
 ROOT_URL = ROOT.as_uri() + '/'
-CHROME = os.environ.get('CFK_CHROME') or ('/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None)
+_FOUND = [c for c in ('/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium') if os.path.exists(c)]
+CHROME = os.environ.get('CFK_CHROME') or (_FOUND[0] if _FOUND else None)
 
 # v54.21: the page's Content Security Policy forbids eval, and Playwright's wait_for_function() evaluates its predicate
 # with eval inside the page. Tests check the game, not the policy, so their pages bypass it by default; cspcheck.py

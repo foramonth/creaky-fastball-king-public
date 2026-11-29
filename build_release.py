@@ -36,10 +36,12 @@ print('ok pitcher_release.html', len(t))
 
 if len(sys.argv) > 1:
     v = sys.argv[1].lstrip('v'); d = os.path.join(ROOT, 'dist'); os.makedirs(d, exist_ok=True)
-    shutil.copy(out, os.path.join(d, f'creaky-fastball-king-v{v}.html'))
-    shutil.copy(os.path.join(ROOT, 'pitcher.html'), os.path.join(d, f'creaky-fastball-king-v{v}-demo.html'))
+    # every shipped copy says which version it is (<meta name="cfk-build">); plain builds say "dev"
+    stamp = lambda src, dst: open(dst, 'w', encoding='utf-8').write(open(src, encoding='utf-8').read().replace('<meta name="cfk-build" content="dev">', f'<meta name="cfk-build" content="v{v}">', 1))
+    stamp(out, os.path.join(d, f'creaky-fastball-king-v{v}.html'))
+    stamp(os.path.join(ROOT, 'pitcher.html'), os.path.join(d, f'creaky-fastball-king-v{v}-demo.html'))
     print(f'dist/creaky-fastball-king-v{v}.html + dist/creaky-fastball-king-v{v}-demo.html')
     # the web copy (Vercel serves site/ as is, on push): always the release build of the version just made
     sd = os.path.join(ROOT, 'site'); os.makedirs(sd, exist_ok=True)
-    shutil.copy(out, os.path.join(sd, 'index.html'))
+    stamp(out, os.path.join(sd, 'index.html'))
     print(f'site/index.html = v{v} release (goes live on Vercel when pushed)')

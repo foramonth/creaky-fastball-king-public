@@ -3,7 +3,7 @@
 # Only files tracked here are copied, and these are left out on purpose:
 #   CLAUDE.md, docs/   — working notes: the user's own prompts, other AIs' reviews, account and project names
 # The public repo gets no history from here: each run becomes one ordinary commit there.
-import os, shutil, subprocess, sys
+import os, re, shutil, subprocess, sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 EXCLUDE_FILES = {'CLAUDE.md'}
 EXCLUDE_DIRS = ('docs/',)
@@ -17,6 +17,15 @@ def main():
     dst = os.path.abspath(sys.argv[1]); msg = sys.argv[2] if len(sys.argv) > 2 else 'sync from the working repo'
     if not os.path.isdir(os.path.join(dst, '.git')): sys.exit(f'{dst} is not a git clone')
     if os.path.samefile(dst, ROOT): sys.exit('refusing to publish into the working repo itself')
+    # v54.43: never publish a web copy older than the source. Vercel serves site/index.html as committed, and it is only
+    # refreshed by `build_release.py <version>`, so a source change without a version build would leave the site behind.
+    subprocess.run([sys.executable, os.path.join(ROOT, 'build_release.py')], cwd=ROOT, check=True, capture_output=True)
+    norm = lambda t: re.sub(r'<meta name="cfk-build" content="[^"]*">', '', t)
+    fresh = norm(open(os.path.join(ROOT, 'pitcher_release.html'), encoding='utf-8').read())
+    live = open(os.path.join(ROOT, 'site', 'index.html'), encoding='utf-8').read()
+    if fresh != norm(live):
+        sys.exit('site/index.html does not match the source: run `python3 build_release.py <version>` and commit first')
+    print('site/index.html is the release build of the current source (' + (re.search(r'cfk-build" content="([^"]*)', live) or [None, '?'])[1] + ')')
     files = tracked()
     # clear the public tree (except .git) so files removed here disappear there too
     for name in os.listdir(dst):
