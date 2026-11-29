@@ -1382,7 +1382,9 @@ addEventListener('keydown', () => { if (audioWanted && !AC){ audioWanted = false
 // ---- sleep when idle: a game sitting on its title or result screen should cost nothing ----
 let lastInputAt = performance.now(), resultAt = 0;
 function shouldSleep(){
-  if (demo || (slowmo && !slowmo.fired) || speech || adsBusy()) return false;
+  // v54.36: the title card waits for nobody. Its ready-screen ad is never on screen there, so adsBusy() stayed true and the
+  // title kept drawing at 60fps forever (~80% of a CPU core here) behind the card.
+  if (demo || (slowmo && !slowmo.fired) || speech || (state !== 'intro' && adsBusy())) return false;
   const t = performance.now(), idle = t - lastInputAt;
   if (state === 'intro') return idle > 1500;
   if (state === 'result') return t - resultAt > 2000 && idle > 2000 && subTimer <= 0;   // let the caster finish his sentence
@@ -1707,6 +1709,16 @@ function tierOf(d, r){
 function chipsHTML(names, oks, vals){
   return names.map((n,i) => `<span class="${oks[i] ? 'ok' : ''}">${oks[i] ? '✓' : '✗'} ${n} <em>${vals[i]}</em></span>`).join('');
 }
+// v54.36: the soft background behind the result, taken once (see #resultBg in template2.html). A quarter of the size,
+// smoothed down and stretched back up by the browser: about the 2.5px blur the overlay used to recompute every frame.
+function resultBackdrop(){
+  const b = $('resultBg'); if (!b) return;
+  try {
+    const w = Math.max(1, Math.round(innerWidth/4)), h = Math.max(1, Math.round(innerHeight/4)), g = b.getContext('2d');
+    if (b.width !== w || b.height !== h){ b.width = w; b.height = h; }
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, 0, w, h);
+  } catch(e){}
+}
 function showResult(){
   state = 'result'; resultAt = performance.now();
   const r = release, d = ball.caught ? ball.landX : ball.x, f = r.f, carry = ball.landX, roll = d - carry;
@@ -1792,7 +1804,7 @@ function showResult(){
   const sp = (r.mega || r.rmega || r.strike10) ? screenAdsLast : null;
   $('rSpon').innerHTML = sp ? `<small>오늘의 경기 협찬</small>이 ${r.rmega ? '비행' : r.strike10 ? '스트라이크' : '홈런'}은 <b>${sp.brand}</b>${(sp.brand.charCodeAt(sp.brand.length - 1) - 0xAC00) % 28 ? '이' : '가'} 함께했습니다` : '';
   save(); refreshDemos();   // DEMO-LINE (build_release.py drops this call)
-  $('result').classList.remove('hidden');
+  resultBackdrop(); $('result').classList.remove('hidden');
   sndSting((r.mega || r.rmega || r.strike10) ? 'good' : 'meh');
 }
 

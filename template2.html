@@ -189,7 +189,12 @@
 
   /* result */
   #result{scroll-padding-bottom:64px;}   /* scrolling the 칭호 도감 into view stops above the ticker */
-  #result{background:rgba(10,14,60,.66); -webkit-backdrop-filter:blur(2.5px); backdrop-filter:blur(2.5px);}
+  #result{background:rgba(10,14,60,.66);}
+  /* v54.36: no live backdrop-filter. Blurring the whole screen again on every compositor frame (the ticker and the blinking
+     dots never stop) cost ~90% of a CPU core with software rendering. #resultBg is a soft still of the game taken once when
+     the result opens (resultBackdrop()), drawn small and stretched: it reads the same and costs nothing afterwards. */
+  #resultBg{position:fixed; inset:0; width:100%; height:100%; z-index:9; display:none; pointer-events:none;}
+  body:has(#result:not(.hidden)) #resultBg{display:block;}
   #result .wrap{position:relative; min-height:100%; padding:24px 40px 170px; display:grid; grid-template-columns:minmax(0,700px) minmax(0,470px); gap:22px 44px !important; gap:26px 40px; align-content:start;}
   #result .left{min-width:0;}
   .hd{display:inline-block; background:linear-gradient(#ff5a5a,#c00000); color:#fff; font-weight:900; font-size:15px; padding:3px 14px; border:2px solid #fff; border-radius:4px; transform:rotate(-1.5deg); box-shadow:2px 2px 0 rgba(0,0,0,.4);}
@@ -233,7 +238,7 @@
   .dex span.got{border:1px solid var(--blue); color:var(--blue); background:#fff;}
   .dex span.new{background:var(--gold); color:#3a1d00; border-color:#3a1d00;}
   #rComment{display:none;}
-  /* the ticker lives outside #result: inside it, the overlay's backdrop-filter made 'fixed' mean 'fixed to the overlay', so it scrolled away */
+  /* the ticker lives outside #result: inside it, the overlay's backdrop-filter (until v54.36) made 'fixed' mean 'fixed to the overlay', so it scrolled away */
   body:not(:has(#result:not(.hidden))) #tickerBar{display:none !important;}
   #tickerBar{position:fixed; left:0; right:0; bottom:0; height:42px; display:flex; align-items:center; background:#111; border-top:3px solid var(--red); color:#fff; font-size:18px; font-weight:900; overflow:hidden; z-index:11;}
   #tickerBar b{background:var(--red); height:100%; display:flex; align-items:center; padding:0 16px; font:400 19px var(--show); letter-spacing:1px; flex:none; z-index:1;}
@@ -475,6 +480,7 @@
   </div>
 </div>
 
+<canvas id="resultBg" width="1" height="1"></canvas>
 <div id="result" class="overlay hidden">
   <div class="wrap">
     <div class="left">

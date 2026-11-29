@@ -384,7 +384,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
   /* result */
   #result{scroll-padding-bottom:64px;}   /* scrolling the 칭호 도감 into view stops above the ticker */
-  #result{background:rgba(10,14,60,.66); -webkit-backdrop-filter:blur(2.5px); backdrop-filter:blur(2.5px);}
+  #result{background:rgba(10,14,60,.66);}
+  /* v54.36: no live backdrop-filter. Blurring the whole screen again on every compositor frame (the ticker and the blinking
+     dots never stop) cost ~90% of a CPU core with software rendering. #resultBg is a soft still of the game taken once when
+     the result opens (resultBackdrop()), drawn small and stretched: it reads the same and costs nothing afterwards. */
+  #resultBg{position:fixed; inset:0; width:100%; height:100%; z-index:9; display:none; pointer-events:none;}
+  body:has(#result:not(.hidden)) #resultBg{display:block;}
   #result .wrap{position:relative; min-height:100%; padding:24px 40px 170px; display:grid; grid-template-columns:minmax(0,700px) minmax(0,470px); gap:22px 44px !important; gap:26px 40px; align-content:start;}
   #result .left{min-width:0;}
   .hd{display:inline-block; background:linear-gradient(#ff5a5a,#c00000); color:#fff; font-weight:900; font-size:15px; padding:3px 14px; border:2px solid #fff; border-radius:4px; transform:rotate(-1.5deg); box-shadow:2px 2px 0 rgba(0,0,0,.4);}
@@ -428,7 +433,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   .dex span.got{border:1px solid var(--blue); color:var(--blue); background:#fff;}
   .dex span.new{background:var(--gold); color:#3a1d00; border-color:#3a1d00;}
   #rComment{display:none;}
-  /* the ticker lives outside #result: inside it, the overlay's backdrop-filter made 'fixed' mean 'fixed to the overlay', so it scrolled away */
+  /* the ticker lives outside #result: inside it, the overlay's backdrop-filter (until v54.36) made 'fixed' mean 'fixed to the overlay', so it scrolled away */
   body:not(:has(#result:not(.hidden))) #tickerBar{display:none !important;}
   #tickerBar{position:fixed; left:0; right:0; bottom:0; height:42px; display:flex; align-items:center; background:#111; border-top:3px solid var(--red); color:#fff; font-size:18px; font-weight:900; overflow:hidden; z-index:11;}
   #tickerBar b{background:var(--red); height:100%; display:flex; align-items:center; padding:0 16px; font:400 19px var(--show); letter-spacing:1px; flex:none; z-index:1;}
@@ -660,6 +665,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </div>
 </div>
 
+<canvas id="resultBg" width="1" height="1"></canvas>
 <div id="result" class="overlay hidden">
   <div class="wrap">
     <div class="left">
@@ -2194,7 +2200,9 @@ addEventListener('keydown', () => { if (audioWanted && !AC){ audioWanted = false
 // ---- sleep when idle: a game sitting on its title or result screen should cost nothing ----
 let lastInputAt = performance.now(), resultAt = 0;
 function shouldSleep(){
-  if (demo || (slowmo && !slowmo.fired) || speech || adsBusy()) return false;
+  // v54.36: the title card waits for nobody. Its ready-screen ad is never on screen there, so adsBusy() stayed true and the
+  // title kept drawing at 60fps forever (~80% of a CPU core here) behind the card.
+  if (demo || (slowmo && !slowmo.fired) || speech || (state !== 'intro' && adsBusy())) return false;
   const t = performance.now(), idle = t - lastInputAt;
   if (state === 'intro') return idle > 1500;
   if (state === 'result') return t - resultAt > 2000 && idle > 2000 && subTimer <= 0;   // let the caster finish his sentence
@@ -2519,6 +2527,16 @@ function tierOf(d, r){
 function chipsHTML(names, oks, vals){
   return names.map((n,i) => `<span class="${oks[i] ? 'ok' : ''}">${oks[i] ? '✓' : '✗'} ${n} <em>${vals[i]}</em></span>`).join('');
 }
+// v54.36: the soft background behind the result, taken once (see #resultBg in template2.html). A quarter of the size,
+// smoothed down and stretched back up by the browser: about the 2.5px blur the overlay used to recompute every frame.
+function resultBackdrop(){
+  const b = $('resultBg'); if (!b) return;
+  try {
+    const w = Math.max(1, Math.round(innerWidth/4)), h = Math.max(1, Math.round(innerHeight/4)), g = b.getContext('2d');
+    if (b.width !== w || b.height !== h){ b.width = w; b.height = h; }
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, 0, w, h);
+  } catch(e){}
+}
 function showResult(){
   state = 'result'; resultAt = performance.now();
   const r = release, d = ball.caught ? ball.landX : ball.x, f = r.f, carry = ball.landX, roll = d - carry;
@@ -2604,7 +2622,7 @@ function showResult(){
   const sp = (r.mega || r.rmega || r.strike10) ? screenAdsLast : null;
   $('rSpon').innerHTML = sp ? `<small>오늘의 경기 협찬</small>이 ${r.rmega ? '비행' : r.strike10 ? '스트라이크' : '홈런'}은 <b>${sp.brand}</b>${(sp.brand.charCodeAt(sp.brand.length - 1) - 0xAC00) % 28 ? '이' : '가'} 함께했습니다` : '';
   save();
-  $('result').classList.remove('hidden');
+  resultBackdrop(); $('result').classList.remove('hidden');
   sndSting((r.mega || r.rmega || r.strike10) ? 'good' : 'meh');
 }
 
