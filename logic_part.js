@@ -563,20 +563,24 @@ function sfxGround(x, vy){                // vy: impact speed (m/s, positive)
   sfx(s, {v: (0.2 + 0.55*Math.min(1, k))*({dirt: 1, grass: 1.5, hard: 1.15})[s], rate: s === 'hard' ? 0.9 + 0.25*Math.min(1, k) : 1.05 - 0.1*Math.min(1, k), cool: 0.07, max: 2, pan, rev: s === 'hard' && k > 0.6 ? 0.15 : 0});
 }
 function sfxFall(){
-  sfx('scuff', {v: 0.3});
-  sfx('body', {v: 0.65, at: 0.11});
-  sfx('clatter', {v: 0.25, at: 0.3, rate: 1.1, cool: 0});
-  sfx('clatter', {v: 0.18, at: 0.44, rate: 0.85, cool: 0});
+  const L = SFX_FALL_VOL;
+  sfx('scuff', {v: 0.3*L});
+  sfx('body', {v: 0.65*L, at: 0.11});
+  sfx('clatter', {v: 0.25*L, at: 0.3, rate: 1.1, cool: 0});
+  sfx('clatter', {v: 0.18*L, at: 0.44, rate: 0.85, cool: 0});
 }
 function duckCrowd(sec){                  // a beat of silence before the roar
   if (!AC || !crowdBed) return; const g = crowdBed.gain, t = AC.currentTime;
   g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(CROWD_BASE*0.35, t + 0.06); g.setValueAtTime(CROWD_BASE*0.35, t + sec); g.linearRampToValueAtTime(CROWD_BASE, t + sec + 0.5);   // v54.30: dip to 35%, no longer near-silence
 }
+// v54.47 levels: the mega launch "콰앙" was ~27 dB over the ambience (-7 dBFS short-term, the loudest thing in the game);
+// it now sits around -16. The fall (쿵·와르르) is a bit quieter too. Measured at the output, see CLAUDE.md "소리 크기".
+const SFX_LAUNCH_VOL = 0.14, SFX_FALL_VOL = 0.38;
 function sfxLaunch(tier){
-  const k = [0, 0.55, 0.8, 1][tier];
-  sfx('crack', {v: 0.5*k + 0.2, rev: 0.4});
-  sfx('boom', {v: 0.75*k + 0.15, rev: 0.3});
-  sfx('pop', {v: 0.8, rate: 0.8, cool: 0});
+  const k = [0, 0.55, 0.8, 1][tier], L = SFX_LAUNCH_VOL;
+  sfx('crack', {v: (0.5*k + 0.2)*L, rev: 0.4});
+  sfx('boom', {v: (0.75*k + 0.15)*L, rev: 0.3});
+  sfx('pop', {v: 0.8*L, rate: 0.8, cool: 0});
   duckCrowd(0.55);
 }
 // --- play: one layer of a sound, with rate/volume/pan, a per-name cooldown and a cap on how many play at once ---

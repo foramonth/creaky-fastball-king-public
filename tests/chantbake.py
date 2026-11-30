@@ -19,15 +19,14 @@ async def main():
             if baked: break
         await pg.evaluate("""window.__n = 0; for (const k of ['createOscillator','createGain','createBiquadFilter','createBufferSource','createStereoPanner']){
             const o = AC[k].bind(AC); AC[k] = (...a) => { __n++; return o(...a); }; } 0""")
-        await pg.evaluate("ORG.bpm = 138; crowdChant()")
-        n = await pg.evaluate("__n")
+        # count inside one synchronous call: between separate evaluate() calls the band's scheduler adds its own nodes
+        n = await pg.evaluate("(() => { ORG.bpm = 138; __n = 0; crowdChant(); return __n; })()")
         # the baked chant must carry sound (not an empty buffer)
         peak = await pg.evaluate("(() => { const b = CHANT.bufs && CHANT.bufs[138] && CHANT.bufs[138][0]; if (!b) return 0; let m = 0; const d = b.getChannelData(0); for (let i = 0; i < d.length; i += 7) m = Math.max(m, Math.abs(d[i])); return m; })()")
         for _ in range(20):
             if await pg.evaluate("typeof MUSIC_BAKE === 'object' && ['clap', shoutKey('e', 0.3, 1.25), shoutKey('i', 60/138*0.6, 1.15), shoutKey('eo', 60/138*0.8, 1.0)].every(k => MUSIC_BAKE.bufs[k])"): break
             await pg.wait_for_timeout(500)
-        await pg.evaluate("__n = 0; crowdShout(AC.currentTime + 0.3, 'i', 60/138*0.6, 1.15, 0.018); crowdClap(AC.currentTime + 0.3, 0.15); 0")
-        mn = await pg.evaluate("__n")
+        mn = await pg.evaluate("(() => { __n = 0; crowdShout(AC.currentTime + 0.3, 'i', 60/138*0.6, 1.15, 0.018); crowdClap(AC.currentTime + 0.3, 0.15); return __n; })()")
         print('baked takes', baked, 'nodes per chant', n, 'peak', round(peak, 3), 'nodes per band shout+clap', mn, 'errors', errs)
         ok = baked == 2 and n <= 10 and peak > 0.05 and mn <= 6 and not errs
         print('RESULT', 'PASS' if ok else 'FAIL'); await b.close()
