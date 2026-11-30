@@ -130,6 +130,7 @@
   #homeBtn,#restartBtn,#muteBtn,#jointBtn{position:fixed; left:186px; width:158px; height:26px; box-sizing:border-box; padding:0 10px; display:flex; align-items:center; justify-content:center; gap:4px;
     font:900 12px 'CFK Sans',sans-serif; border-radius:13px; white-space:nowrap; z-index:6; background:linear-gradient(#fff,#cfd6ea); border:2px solid var(--blue); color:var(--blue); cursor:pointer;}
   #homeBtn{top:88px;} #restartBtn{top:118px;} #muteBtn{top:148px;} #jointBtn{top:178px;}
+  @media (max-width:1023px){ #homeBtn,#restartBtn,#muteBtn,#jointBtn{width:140px; padding:0 6px; gap:3px;} }   /* v54.48: narrow windows (half a screen): clear of the 투구 조건 lamps */
   body.tut #muteBtn{left:21px; top:128px;}   /* 투구 교실: the other three are hidden; under the red 시간 제한 없음 tag, clear of the panel */
   #muteBtn.off{background:linear-gradient(#ffd0d0,#ff9a9a); border-color:#c8102e; color:#7a0010;}
 

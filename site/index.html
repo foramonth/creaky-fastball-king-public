@@ -12,7 +12,7 @@
 <!-- link previews (KakaoTalk, Slack, the club site...): the web copy's thumbnail lives next to it in site/og.jpg -->
 <meta name="description" content="일부러 조작이 어려운 야구 투수 게임. 키보드로 투수의 관절을 하나씩 움직여 공을 던지고, 공이 날아간 거리가 점수. 가상의 지역 방송 SBC 삐걱방송 중계.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="cfk-build" content="v54.47">
+<meta name="cfk-build" content="v54.48">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SBC 삐걱방송">
 <meta property="og:title" content="삐걱삐걱 직구왕 · Creaky Fastball King">
@@ -325,6 +325,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   #homeBtn,#restartBtn,#muteBtn,#jointBtn{position:fixed; left:186px; width:158px; height:26px; box-sizing:border-box; padding:0 10px; display:flex; align-items:center; justify-content:center; gap:4px;
     font:900 12px 'CFK Sans',sans-serif; border-radius:13px; white-space:nowrap; z-index:6; background:linear-gradient(#fff,#cfd6ea); border:2px solid var(--blue); color:var(--blue); cursor:pointer;}
   #homeBtn{top:88px;} #restartBtn{top:118px;} #muteBtn{top:148px;} #jointBtn{top:178px;}
+  @media (max-width:1023px){ #homeBtn,#restartBtn,#muteBtn,#jointBtn{width:140px; padding:0 6px; gap:3px;} }   /* v54.48: narrow windows (half a screen): clear of the 투구 조건 lamps */
   body.tut #muteBtn{left:21px; top:128px;}   /* 투구 교실: the other three are hidden; under the red 시간 제한 없음 tag, clear of the panel */
   #muteBtn.off{background:linear-gradient(#ffd0d0,#ff9a9a); border-color:#c8102e; color:#7a0010;}
 
