@@ -711,7 +711,7 @@ function paintStadium(g, TW, BH){
     g.fillStyle = '#f4f1ea'; g.font = '700 7px "CFK Sans", sans-serif'; g.textAlign = 'left'; g.fillText('z z Z', dx + 134, wallTop + 11);
     g.strokeStyle = '#c9cdd2'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(dx + 2, wallTop + 22); g.lineTo(dx + dw - 2, wallTop + 22); g.stroke();
     g.fillStyle = '#2f6b3a'; g.beginPath(); g.roundRect(dx - 6, wallTop - 1, dw + 12, 7, 3); g.fill();
-    g.fillStyle = '#f2b632'; g.font = '900 6px "CFK Sans", sans-serif'; g.textAlign = 'center'; g.fillText('삐 걱  이 글 스', dx + dw/2, wallTop + 4.6); }
+    g.fillStyle = '#f2b632'; g.font = '900 6px "CFK Sans", sans-serif'; g.textAlign = 'center'; g.fillText('삐 걱  경 첩 스', dx + dw/2, wallTop + 4.6); }
 }
 
 // the field seen at a slant: everything below the ground line is drawn in screen space,
