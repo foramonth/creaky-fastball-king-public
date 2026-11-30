@@ -126,9 +126,12 @@
   .key{display:inline-block; background:linear-gradient(#fff,#cfd6ea); border:1.5px solid var(--blue); border-radius:3px; font-weight:900; padding:0 6px; margin:0 1px; font-size:14px; transition:transform .05s;}
   .key.on{background:linear-gradient(#fff6a8,#ffc400); transform:translateY(1px);}
   .key.finger{background:linear-gradient(#fff,#ffd0d0);} .key.finger.on{background:linear-gradient(#ff8a8a,#e01010); color:#fff;}
-  #muteBtn{position:fixed; left:186px; top:122px; background:linear-gradient(#fff,#cfd6ea); border:2px solid var(--blue); border-radius:14px; font:900 12px 'CFK Sans',sans-serif; color:var(--blue); padding:2px 10px; cursor:pointer; z-index:3;}
+  /* v54.45: the four HUD buttons as one column, same size and spacing (처음 화면 · 다시 · 소리 · 관절 표시) */
+  #homeBtn,#restartBtn,#muteBtn,#jointBtn{position:fixed; left:186px; width:158px; height:26px; box-sizing:border-box; padding:0 10px; display:flex; align-items:center; justify-content:center; gap:4px;
+    font:900 12px 'CFK Sans',sans-serif; border-radius:13px; white-space:nowrap; z-index:6; background:linear-gradient(#fff,#cfd6ea); border:2px solid var(--blue); color:var(--blue); cursor:pointer;}
+  #homeBtn{top:88px;} #restartBtn{top:118px;} #muteBtn{top:148px;} #jointBtn{top:178px;}
+  body.tut #muteBtn{left:21px; top:128px;}   /* 투구 교실: the other three are hidden; under the red 시간 제한 없음 tag, clear of the panel */
   #muteBtn.off{background:linear-gradient(#ffd0d0,#ff9a9a); border-color:#c8102e; color:#7a0010;}
-  #restartBtn{position:fixed; left:186px; top:90px; background:linear-gradient(#fff,#cfd6ea); border:2px solid var(--blue); border-radius:14px; font:900 13px 'CFK Sans',sans-serif; color:var(--blue); padding:3px 12px; cursor:pointer; z-index:3;}
 
 
   /* ---- bottom bars: on-air notice / breaking news ---- */
@@ -151,8 +154,8 @@
 
   /* ---- overlays ---- */
   .overlay{position:fixed; inset:0; z-index:10; overflow:auto;}
-  body:has(#result:not(.hidden)) :is(#logo,#stat,#clock,#gun,#dist,#keys,#restartBtn,#muteBtn,#lamps,#hurryBar,#msg,#tip,#notice,#news,.vlabel),
-  body:has(#intro:not(.hidden)) :is(#stat,#clock,#gun,#dist,#keys,#booth,#restartBtn,#msg,#tip,#notice,#news,.vlabel){visibility:hidden;}
+  body:has(#result:not(.hidden)) :is(#logo,#stat,#clock,#gun,#dist,#keys,#restartBtn,#homeBtn,#muteBtn,#lamps,#hurryBar,#msg,#tip,#notice,#news,.vlabel),
+  body:has(#intro:not(.hidden)) :is(#stat,#clock,#gun,#dist,#keys,#booth,#restartBtn,#homeBtn,#msg,#tip,#notice,#news,.vlabel){visibility:hidden;}
   /* the caster keeps talking over the result card (above it, just over the ticker) and leaves when he's done */
   body:has(#result:not(.hidden)) #booth{z-index:12; bottom:52px; transition:none;}
   body:has(#result:not(.hidden)) #bubble{max-width:min(600px, calc(50vw - 150px));}   /* stays in the left column, clear of the catcher's card */
@@ -304,13 +307,12 @@
     #bubble{max-width:calc(100vw - 160px);} .vlabel{left:auto; right:22px; top:200px;} }
   #intro .disclaimer{margin:14px 0 0; padding-top:10px; border-top:1px dashed rgba(0,0,0,.18); font-size:12px; line-height:1.5; color:#6b6458; text-align:center;}
 
-  #jointBtn{position:fixed; left:186px; top:154px; background:linear-gradient(#fff,#cfd6ea); border:2px solid var(--blue); border-radius:14px; font:900 12px 'CFK Sans',sans-serif; color:var(--blue); padding:3px 12px; cursor:pointer; z-index:6;}
   #jointBtn.on{background:linear-gradient(#ffe97a,#ffd21a); color:#1d1a16;}
   body:has(#intro:not(.hidden)) #jointBtn{display:none;}
   #tutClock{display:none; position:fixed; left:22px; top:90px; background:#d9412b; color:#fff; font:800 15px 'CFK Sans',sans-serif; padding:6px 12px; border:2px solid #fff; box-shadow:3px 3px 0 rgba(0,0,0,.3); z-index:6;}
   body.tut #tutClock{display:block;}
   body.tut #jointBtn{display:none;}
-  body.tut #keys, body.tut #lamps, body.tut #dist, body.tut #clock, body.tut #restartBtn, body.tut #hurryBar{display:none !important;}
+  body.tut #keys, body.tut #lamps, body.tut #dist, body.tut #clock, body.tut #restartBtn, body.tut #homeBtn, body.tut #hurryBar{display:none !important;}
   #tutPanel{position:fixed; left:50%; top:14px; transform:translateX(-50%); width:760px; max-width:calc(100vw - 560px); min-width:600px; background:#fff8e6; border:3px solid var(--blue); border-radius:10px; box-shadow:6px 6px 0 rgba(0,0,0,.35); font-family:'CFK Sans',sans-serif; z-index:20; overflow:hidden;}
   #tutPanel .hd{display:flex; justify-content:space-between; align-items:center; background:linear-gradient(#3550d8,#1f2a9a); color:#fff; padding:6px 12px; font-weight:800; font-size:14px;}
   #tutPanel .tag{background:#ffd21a; color:#1d1a16; border-radius:4px; padding:1px 8px; font-size:13px;}
@@ -426,6 +428,7 @@
   <div id="bubble"><span class="who">해설 <em>박덜컹</em> (신입)</span><span id="subTxt"></span></div>
 </div>
 <div id="keys" class="ph1"><div class="t" id="keysT">▶ ① 먼저 공을 쥐세요: K + L 꾹 (계속 누르고 있기)</div><span class="grp body">왼손 <span class="key" data-k="KeyQ">Q</span><span class="key" data-k="KeyA">A</span>다리 <span class="key" data-k="KeyW">W</span><span class="key" data-k="KeyS">S</span>축발 <span class="key" data-k="KeyE">E</span><span class="key" data-k="KeyD">D</span>어깨</span> | <span class="grp body">오른손 <span class="key" data-k="KeyU">U</span><span class="key" data-k="KeyJ">J</span>팔꿈치</span> <span class="grp grip"><span class="key finger" data-k="KeyK">K</span><span class="key finger" data-k="KeyL">L</span>공</span></div>
+<button id="homeBtn">⌂ 처음 화면 (Esc)</button>
 <button id="restartBtn">⟲ 다시 (Space)</button>
 <button id="muteBtn">🔊 소리 (M)</button>
 <button id="jointBtn">🦴 관절 표시 (G)</button>

@@ -974,6 +974,7 @@ jointTags = !jointTags; toggleJoints();            // paint the button in the sa
 $('tutBtn').onclick = () => tutStart();
 
 $('restartBtn').onclick = e => { e.currentTarget.blur(); audioInit(); if (state !== 'intro') reset(); };
+$('homeBtn').onclick = e => { e.currentTarget.blur(); if (tut) tutExit(false); else if (state !== 'intro') goIntro(); };   // v54.45: same as Esc
 
 function inputs(){
   const o = {}; for (const c in KEYMAP) o[KEYMAP[c]] = !!down[c];

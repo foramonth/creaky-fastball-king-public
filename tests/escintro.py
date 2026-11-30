@@ -1,4 +1,5 @@
 # v54.44: Esc goes back to the title screen (it used to be a second 다시). Space still restarts the pitch.
+# v54.45: the ⌂ 처음 화면 button does the same as Esc.
 import asyncio, sys
 from playwright.async_api import async_playwright
 from _env import ROOT_URL, CHROME
@@ -22,7 +23,9 @@ async def main():
         held = await pg.evaluate("Object.values(down).some(Boolean)")
         await pg.keyboard.press('Space'); await pg.wait_for_timeout(300)
         d = await st()                                                # Space on the title: start again
-        print('windup', a, '| after Space', b1, '| after Esc', c, 'keys still held', held, '| Space on title', d, '| errors', errs)
-        ok = a[0] == 'windup' and b1[0] == 'ready' and c == ['intro', True, False] and not held and d[0] == 'ready' and not d[1] and not errs
+        await pg.click('#homeBtn'); await pg.wait_for_timeout(300)
+        e = await st()                                                # the button: the title card too
+        print('button', e, '| windup', a, '| after Space', b1, '| after Esc', c, 'keys still held', held, '| Space on title', d, '| errors', errs)
+        ok = a[0] == 'windup' and b1[0] == 'ready' and c == ['intro', True, False] and not held and d[0] == 'ready' and not d[1] and e == ['intro', True, False] and not errs
         print('RESULT', 'PASS' if ok else 'FAIL'); await b.close()
 asyncio.run(main())
