@@ -7,7 +7,7 @@ INIT = """(() => { let T = 0; const q = []; performance.now = () => T;
 RUN = """(([seq]) => { const key = (c, d) => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', {code: c, bubbles: true}));
   const out = [];
   for (const [pre, hold, extra] of seq){
-    key('Escape', true); key('Escape', false); __step(5);
+    key('Space', true); key('Space', false); __step(5);
     key('KeyK', true); key('KeyL', true); __step(pre);
     for (const k of extra) key(k, true); __step(hold);
     key('KeyK', false); key('KeyL', false); __step(8); for (const k of extra) key(k, false);

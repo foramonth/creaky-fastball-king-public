@@ -2,7 +2,7 @@ import asyncio, random, json, collections
 from playwright.async_api import async_playwright
 from _env import ROOT_URL, CHROME
 from cmp import INIT
-RUN = """((seqs) => seqs.map(seq => { dispatchEvent(new KeyboardEvent('keydown',{code:'Escape'})); __step(3);
+RUN = """((seqs) => seqs.map(seq => { dispatchEvent(new KeyboardEvent('keydown',{code:'Space'})); __step(3);
   startDemo(seq); let g = 0; while (state !== 'result' && g < 3000){ __step(1); g++; }
   const got = [...document.querySelectorAll('#rDex span.new')].map(s => s.textContent);
   return [document.getElementById('rTitle').textContent, release && release.extra, +((ball.caught ? ball.landX : ball.x)).toFixed(1), flamMax, ball.maxY||0, ball.landX ?? null, release.x0, !!ball.caught, release.type]; }))"""

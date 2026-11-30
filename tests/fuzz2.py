@@ -32,7 +32,7 @@ FUZZ = """
       } else {
         if (f === 2){ key('KeyK', true); key('KeyL', true); } if (f === quickUp){ key('KeyK', false); key('KeyL', false); }
       }
-      if (rnd() < 0.0004){ key('Escape', true); key('Escape', false); out.esc = (out.esc || 0) + 1;
+      if (rnd() < 0.0004){ key('Space', true); key('Space', false); out.esc = (out.esc || 0) + 1;
         held.clear(); key('KeyK', false); key('KeyL', false); __step(2); key('KeyK', true); key('KeyL', true); held.add('KeyK'); held.add('KeyL'); }
       if (rnd() < 0.0003) { dispatchEvent(new Event('blur')); dispatchEvent(new Event('focus')); }
       __step(1); f++;
@@ -46,7 +46,7 @@ FUZZ = """
     if (!done && f >= 4200){ out.stuck++; out.stuckInfo.push({g, state, held: [...held], running, chord: chord.length, chordEnd: Math.round(chordEnd - performance.now()), down: Object.keys(down).filter(k => down[k]), idle: Math.round(performance.now() - lastInputAt), vis: frameVisible, hidden: document.hidden, mode: +mode.toFixed(2)}); }
     out.maxFrames = Math.max(out.maxFrames, f);
     for (const k of held) key(k, false);
-    key('Escape', true); key('Escape', false); __step(3);
+    key('Space', true); key('Space', false); __step(3);
     if (Object.values(down).some(Boolean)) out.errors.push({g, why: 'keys still down after reset', keys: Object.keys(down).filter(k => down[k])});
     if (state !== 'ready') out.errors.push({g, why: 'not ready after reset', state});
     out.games++;

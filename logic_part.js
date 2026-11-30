@@ -652,14 +652,17 @@ function say(text, dur=1.2, who='p'){ speech = {text, t:dur, who, age: 0}; }
 function robotSay(text, dur=3){ speech = null; comment(text, dur, '', true); }   // the robot talks from the caster's seat
 
 // ---------- input ----------
+function goIntro(){                     // the title card again, as on first load (audio keeps running)
+  releaseAll(); demo = null; state = 'intro'; reset(); $('intro').classList.remove('hidden'); lastInputAt = performance.now();
+}
 function releaseAll(){ chord = []; for (const k of Object.keys(down)) if (down[k]) press(k, false, true); }
 function press(code, isDown, fromDemo){
   if (code === 'KeyG' && isDown && !fromDemo){ toggleJoints(); return; }
   if (code === 'KeyT' && isDown && state === 'intro' && !$('intro').classList.contains('hidden')){ tutStart(); return; }
   if (tut && isDown && (code === 'Escape' || code === 'Space') && !fromDemo){ if (tut.phase === 'end' && code === 'Space') tutExit(true); else if (code === 'Escape') tutExit(false); return; }
   if (tut && isDown && !fromDemo) tut.pressed.add(code);
-  if ((code === 'Space' || code === 'Escape') && isDown && state !== 'intro'){ reset(); keepGrip(); return; }   // 다시 = Space (Esc kept as a quiet alias)
-  if (code === 'Escape') return;
+  if (code === 'Space' && isDown && state !== 'intro'){ reset(); keepGrip(); return; }   // 다시 = Space
+  if (code === 'Escape'){ if (isDown && !fromDemo && state !== 'intro') goIntro(); return; }   // v54.44: Esc = back to the title screen (was a second 다시)
   if (code === 'Enter' && isDown && state === 'result'){ reset(); return; }
   if ((code === 'Space' || code === 'Enter') && isDown && state === 'intro' && !$('startBtn').classList.contains('hidden')){ $('startBtn').click(); return; }
   if (demo && !fromDemo) return;
